@@ -457,31 +457,44 @@
         </div>
     </div>
 
-    <script>
-        document.querySelectorAll('.track-checkout').forEach(function(btn) {
-            btn.addEventListener('click', function() {
-                if (typeof pintrk === 'function') {
-                    pintrk('track', 'addtocart', { value: 12x de R$ 14,21, currency: 'BRL', order_quantity: 1 });
-                }
-            });
-        });
+      <div id="checkout-loader" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;align-items:center;justify-content:center;padding:20px;font-family:'DM Sans',sans-serif;">
+    <div style="background:#fff;border-radius:14px;padding:26px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.3);">
+      <div style="font-size:18px;font-weight:700;color:#1c1917;margin-bottom:6px;">Preparando seu pedido...</div>
+      <div style="font-size:13px;color:#57534e;margin-bottom:18px;">Carregando ambiente seguro de pagamento na entrega</div>
+      <div style="width:100%;height:8px;background:#e7e5e4;border-radius:99px;overflow:hidden;">
+        <div id="checkout-bar" style="width:0%;height:100%;background:#15803d;transition:width 6s linear;"></div>
+      </div>
+    </div>
+  </div>
 
-        const legalTexts = {
-            privacidade: `<h3>Política de Privacidade</h3><p>Valorizamos a sua privacidade. Os dados informados no momento do pedido (nome, telefone, CEP e endereço) são utilizados exclusivamente para o processamento, agendamento e entrega do seu pedido na modalidade Pagamento na Entrega.</p><p>Não vendemos nem compartilhamos suas informações pessoais com terceiros para fins não relacionados à logística de entrega e atendimento ao cliente.</p>`,
-            termos: `<h3>Termos de Uso</h3><p>Ao realizar um pedido nesta página, o cliente concorda em fornecer um endereço válido e estar disponível (ou designar um responsável) na data agendada para receber o produto e efetuar o pagamento acordado no ato da entrega.</p><p>Em caso de desistência ou necessidade de troca por avaria no transporte, o cliente poderá entrar em contato com nosso suporte em até 7 dias corridos após o recebimento.</p>`,
-            contato: `<h3>Contato e Suporte</h3><p>Precisa acompanhar seu pedido ou tirar dúvidas sobre a entrega na sua região?</p><p><strong>E-mail de atendimento:</strong> suporte@pratcloja.store</p><p><strong>Horário de atendimento:</strong> Segunda a Sexta, das 09h às 18h.</p>`
-        };
+  <script>
+    document.querySelectorAll('.track-checkout').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        const loader = document.getElementById('checkout-loader');
+        const bar = document.getElementById('checkout-bar');
+        loader.style.display = 'flex';
+        requestAnimationFrame(() => { bar.style.width = '100%'; });
+        setTimeout(() => { loader.style.display = 'none'; bar.style.width = '0%'; }, 6500);
+      });
+    });
 
-        function openModal(type) {
-            document.getElementById('modalContent').innerHTML = legalTexts[type] || '';
-            document.getElementById('legalModal').classList.add('active');
-        }
-        function closeModal(e) {
-            if (e.target.id === 'legalModal') forceCloseModal();
-        }
-        function forceCloseModal() {
-            document.getElementById('legalModal').classList.remove('active');
-        }
-    </script>
+    const legalTexts = {
+      privacidade: '<h3>Política de Privacidade</h3><p>Valorizamos a sua privacidade. Os dados informados no momento do pedido (nome, telefone, CEP e endereço) são utilizados exclusivamente para o processamento, agendamento e entrega do seu pedido na modalidade Pagamento na Entrega.</p><p>Não vendemos nem compartilhamos suas informações pessoais com terceiros para fins não relacionados à logística de entrega e atendimento ao cliente.</p>',
+      termos: '<h3>Termos de Uso</h3><p>Ao realizar um pedido nesta página, o cliente concorda em fornecer um endereço válido e estar disponível (ou designar um responsável) na data agendada para receber o produto e efetuar o pagamento acordado no ato da entrega.</p><p>Em caso de desistência ou necessidade de troca por avaria no transporte, o cliente poderá entrar em contato com nosso suporte em até 7 dias corridos após o recebimento.</p>',
+      contato: '<h3>Contato e Suporte</h3><p>Precisa acompanhar seu pedido ou tirar dúvidas sobre a entrega na sua região?</p><p><strong>E-mail de atendimento:</strong> suporte@praticloja.store</p><p><strong>Horário de atendimento:</strong> Segunda a Sexta, das 09h às 18h.</p>'
+    };
+
+    function openModal(type) {
+      document.getElementById('modalContent').innerHTML = legalTexts[type] || '';
+      document.getElementById('legalModal').classList.add('active');
+    }
+    function closeModal(e) {
+      if (e.target.id === 'legalModal') forceCloseModal();
+    }
+    function forceCloseModal() {
+      document.getElementById('legalModal').classList.remove('active');
+    }
+  </script>
+
 </body>
 </html>
