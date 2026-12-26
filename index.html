@@ -175,6 +175,88 @@
       .cta:hover { transform: translateY(-2px); box-shadow: 0 14px 26px rgba(18, 138, 67, 0.42); }
       .cta:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
       .cta small { display: block; font-size: 0.82rem; font-weight: 700; opacity: 0.92; }
+
+      /* Reacao ao clique: estado pressionado e carregando.
+         Sem isso o clique parece morto enquanto o checkout
+         carrega por tras, principalmente no celular. */
+      .cta {
+        position: relative;
+        overflow: hidden;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .cta:active {
+        transform: scale(0.98);
+        box-shadow: 0 6px 14px rgba(18, 138, 67, 0.35);
+      }
+      .cta.is-loading {
+        cursor: progress;
+        transform: none;
+        background: linear-gradient(180deg, var(--cta-dark), var(--cta-dark));
+      }
+      .cta.is-loading:hover { transform: none; }
+      .cta.is-disabled { opacity: 0.72; pointer-events: none; }
+
+      /* Barra de carregamento dentro do proprio botao */
+      .cta.is-loading::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 45%;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--gold);
+        animation: cta-barra 1.1s ease-in-out infinite;
+      }
+      @keyframes cta-barra {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(240%); }
+      }
+      .cta-loading {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+      }
+      .cta-spinner {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 3px solid rgba(255, 255, 255, 0.35);
+        border-top-color: #ffffff;
+        animation: cta-girar 0.7s linear infinite;
+      }
+      @keyframes cta-girar {
+        to { transform: rotate(360deg); }
+      }
+
+      /* Barrinha de carregamento no topo da pagina */
+      .checkout-progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        z-index: 60;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s ease;
+      }
+      .checkout-progress.active { opacity: 1; }
+      .checkout-progress::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 40%;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--gold);
+      }
+      .checkout-progress.active::before {
+        animation: cta-barra 1.1s ease-in-out infinite;
+      }
       .pay-methods {
         display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem;
         margin: 0.95rem 0 0; padding: 0; list-style: none;
@@ -198,6 +280,7 @@
         .cta { font-size: 1.08rem; padding: 0.9rem 1.1rem; }
         .pay-methods { margin-top: 0.75rem; }
       }
+
       /* Botao de compra no meio da pagina */
       .mid-cta { max-width: 34rem; margin: 2rem auto 0; }
       .mid-cta-note {
@@ -351,6 +434,9 @@
     </style>
   </head>
   <body>
+    <!-- Barrinha que aparece no topo ao clicar num botao de compra -->
+    <div class="checkout-progress" id="checkoutProgress" aria-hidden="true"></div>
+
     <!-- Icone de check reutilizado na pagina inteira -->
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <defs>
@@ -667,19 +753,106 @@
         Pedir e pagar na entrega</a>
     </div>
 
-    <!-- ================= SCRIPTS: UTM/GCLID PARA O CHECKOUT + BOTAO FIXO ================= -->
+    <!-- ============ SCRIPTS: UTM/GCLID, REACAO AO CLIQUE E BOTAO FIXO ============ -->
     <script>
       (function () {
+        var links = document.querySelectorAll(
+          'a.cta[href*="entrega.logzz.com.br"]'
+        );
+
         // Repassa os parametros da URL (utm_*, gclid, fbclid etc.)
         // para todos os botoes do checkout, para medir a origem.
         var params = window.location.search;
         if (params) {
-          var links = document.querySelectorAll('a[href*="entrega.logzz.com.br"]');
           links.forEach(function (link) {
-            link.href += (link.href.indexOf("?") === -1 ? "" : "&") +
+            link.href += (link.href.indexOf("?") === -1 ? "?" : "&") +
               params.slice(1);
           });
         }
+
+        // Reacao imediata ao clique nos 5 botoes de compra: o botao
+        // clicado mostra "Abrindo checkout...", um spinner e uma
+        // barra animada, e a barrinha do topo aparece junto. Assim
+        // o clique nao parece morto enquanto o checkout carrega.
+        var progress = document.getElementById("checkoutProgress");
+        var abrindo = false;
+        var timerSeguranca = null;
+
+        // Guarda o texto original de cada botao para restaurar
+        // se a pessoa voltar para esta pagina.
+        links.forEach(function (link) {
+          link.dataset.original = link.innerHTML;
+        });
+
+        function restaurarBotoes() {
+          abrindo = false;
+          if (timerSeguranca) {
+            clearTimeout(timerSeguranca);
+            timerSeguranca = null;
+          }
+          progress.classList.remove("active");
+          links.forEach(function (link) {
+            link.classList.remove("is-loading", "is-disabled");
+            link.removeAttribute("aria-busy");
+            link.removeAttribute("aria-disabled");
+            if (link.dataset.original) {
+              link.innerHTML = link.dataset.original;
+            }
+          });
+        }
+
+        links.forEach(function (link) {
+          link.addEventListener("click", function (event) {
+            // Clique com Ctrl/Cmd/Shift ou botao do meio abre em
+            // outra aba: deixa o navegador cuidar, sem travar aqui.
+            if (event.metaKey || event.ctrlKey || event.shiftKey ||
+                event.altKey || event.button === 1) {
+              return;
+            }
+            // Ja esta abrindo: ignora cliques duplicados.
+            if (abrindo) {
+              event.preventDefault();
+              return;
+            }
+            abrindo = true;
+            event.preventDefault();
+
+            var noRodape = link.closest(".sticky-cta");
+            link.classList.add("is-loading");
+            link.setAttribute("aria-busy", "true");
+            link.setAttribute("aria-disabled", "true");
+            link.innerHTML =
+              '<span class="cta-loading">' +
+                '<span class="cta-spinner" aria-hidden="true"></span>' +
+                "<span>Abrindo checkout…" +
+                  (noRodape ? "" : "<small>Aguarde um instante</small>") +
+                "</span>" +
+              "</span>";
+            links.forEach(function (outro) {
+              if (outro !== link) {
+                outro.classList.add("is-disabled");
+                outro.setAttribute("aria-disabled", "true");
+              }
+            });
+            progress.classList.add("active");
+
+            // Espera so o tempo de a pessoa perceber a reacao
+            // (350ms) e navega para o checkout na mesma aba,
+            // ja com UTM/gclid repassados no endereco do botao.
+            var destino = link.href;
+            setTimeout(function () {
+              window.location.href = destino;
+            }, 350);
+
+            // Se a navegacao nao acontecer (rede travada, por
+            // exemplo), libera os botoes de novo apos 15s.
+            timerSeguranca = setTimeout(restaurarBotoes, 15000);
+          });
+        });
+
+        // Voltou para a pagina (botao voltar do navegador ou
+        // cache de voltar/avancar): botoes de volta ao normal.
+        window.addEventListener("pageshow", restaurarBotoes);
 
         var sticky = document.getElementById("stickyCta");
         var stickyLink = sticky.querySelector("a");
