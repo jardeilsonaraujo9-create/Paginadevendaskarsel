@@ -91,7 +91,7 @@
       .hero { padding: 2.2rem 0 1.6rem; }
       .hero-grid {
         display: grid; gap: 1.6rem;
-        grid-template-areas: "copy" "offer" "media" "points";
+        grid-template-areas: "copy" "media" "offer" "points";
       }
       .hero-copy { grid-area: copy; }
       .hero-media { grid-area: media; align-self: center; }
@@ -122,12 +122,42 @@
       @media (prefers-color-scheme: dark) { h1 .hl { color: var(--gold); } }
       .sub { font-size: 1.13rem; color: var(--ink-soft); margin: 0 0 1.4rem; max-width: 34rem; }
       .sub strong { color: var(--ink); }
-      .hero-photo {
+      .hero-video-wrap {
+        position: relative;
         border-radius: var(--radius);
         box-shadow: var(--shadow);
+      }
+      .hero-video {
+        display: block;
+        border-radius: var(--radius);
         width: 100%;
         height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        background: var(--wine-deep);
       }
+      /* Faixa verde sobre o video, com o texto corrigido */
+      .video-faixa {
+        position: absolute;
+        left: 0.6rem;
+        right: 0.6rem;
+        bottom: 0.6rem;
+        margin: 0;
+        padding: 0.55rem 0.6rem;
+        border-radius: 999px;
+        background: linear-gradient(180deg, var(--cta), var(--cta-dark));
+        color: #ffffff;
+        font-weight: 800;
+        font-size: clamp(0.8rem, 3.9vw, 1.1rem);
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+        text-align: center;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 8px 20px rgba(13, 110, 53, 0.4);
+      }
+      /* Com controles visiveis, a faixa sobe para nao cobri-los */
+      .hero-video-wrap.com-controles .video-faixa { bottom: 3.4rem; }
       .hero-points {
         list-style: none; margin: 0; padding: 0;
         display: flex; flex-wrap: wrap; gap: 0.5rem 1.3rem;
@@ -267,17 +297,23 @@
         background: var(--surface);
       }
 
-      /* Hero compacto no celular: preco e botao na primeira tela */
+      /* Hero compacto no celular: video logo abaixo do titulo,
+         sem empurrar preco e botao para fora da primeira tela */
       @media (max-width: 859px) {
-        .hero { padding: 1.15rem 0 1.5rem; }
-        .hero-grid { gap: 1rem; }
-        .eyebrow { margin-bottom: 0.7rem; }
-        h1 { font-size: 1.92rem; margin-bottom: 0.65rem; }
-        .sub { font-size: 1.02rem; margin-bottom: 0; }
-        .offer { padding: 1.1rem 1.15rem 1.2rem; }
-        .price { font-size: 2.25rem; }
-        .offer-math { margin-bottom: 0.9rem; }
-        .cta { font-size: 1.08rem; padding: 0.9rem 1.1rem; }
+        .topstrip { font-size: 0.86rem; padding: 0.5rem 0.8rem; }
+        .hero { padding: 0.95rem 0 1.5rem; }
+        .hero-grid { gap: 0.85rem; }
+        .eyebrow {
+          font-size: 0.8rem; padding: 0.32rem 0.75rem;
+          margin-bottom: 0.6rem;
+        }
+        h1 { font-size: 1.8rem; line-height: 1.06; margin-bottom: 0.55rem; }
+        .sub { font-size: 1rem; line-height: 1.45; margin-bottom: 0; }
+        .hero-video { max-height: 196px; }
+        .offer { padding: 1rem 1.15rem 1.1rem; }
+        .price { font-size: 2.15rem; }
+        .offer-math { font-size: 0.95rem; margin-bottom: 0.85rem; }
+        .cta { font-size: 1.08rem; padding: 0.85rem 1.1rem; min-height: 56px; }
         .pay-methods { margin-top: 0.75rem; }
       }
 
@@ -465,10 +501,19 @@
         </div>
 
         <div class="hero-media">
-          <img class="hero-photo" src="assets/produto.webp"
-            width="960" height="540" fetchpriority="high"
-            alt="Pote da Máscara Karseell Maca Power Collagen 500ml ao lado de
-              uma mulher com cabelos longos, brilhantes e alinhados" />
+          <div class="hero-video-wrap">
+            <video class="hero-video" id="heroVideo"
+              width="960" height="540"
+              autoplay muted loop playsinline preload="metadata"
+              poster="assets/produto.webp"
+              aria-label="Vídeo do pote da Máscara Karseell Maca Power
+                Collagen 500ml sendo aberto, mostrando a textura da máscara">
+              <source src="assets/video-karseell.mp4" type="video/mp4" />
+              Seu navegador não reproduz este vídeo. O pote da Máscara
+              Karseell Maca Power Collagen tem 500ml.
+            </video>
+            <p class="video-faixa">Entrega grátis • Não precisa pagar hoje</p>
+          </div>
         </div>
 
         <div class="offer" id="oferta">
@@ -756,6 +801,24 @@
     <!-- ============ SCRIPTS: UTM/GCLID, REACAO AO CLIQUE E BOTAO FIXO ============ -->
     <script>
       (function () {
+        // Video do topo: nao reproduz sozinho se a pessoa pediu
+        // menos movimento ou esta economizando dados. Nesses
+        // casos mostra os controles para ela dar play se quiser.
+        var heroVideo = document.getElementById("heroVideo");
+        var menosMovimento = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        var economizandoDados = !!(
+          navigator.connection && navigator.connection.saveData
+        );
+        if (heroVideo && (menosMovimento || economizandoDados)) {
+          heroVideo.removeAttribute("autoplay");
+          heroVideo.pause();
+          heroVideo.setAttribute("controls", "");
+          heroVideo.closest(".hero-video-wrap")
+            .classList.add("com-controles");
+        }
+
         var links = document.querySelectorAll(
           'a.cta[href*="entrega.logzz.com.br"]'
         );
@@ -835,7 +898,6 @@
               }
             });
             progress.classList.add("active");
-
             // Espera so o tempo de a pessoa perceber a reacao
             // (350ms) e navega para o checkout na mesma aba,
             // ja com UTM/gclid repassados no endereco do botao.
