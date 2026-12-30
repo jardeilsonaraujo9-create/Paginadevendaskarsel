@@ -1004,5 +1004,21 @@
         }
       })();
     </script>
+<script>
+  (function () {
+    var alvos = document.querySelectorAll(
+      ".eyebrow, .hero-copy h1, .sub, .hero-video-wrap"
+    );
+    alvos.forEach(function (el) {
+      el.style.cursor = "pointer";
+      el.addEventListener("click", function () {
+        var info = document.getElementById("beneficios");
+        if (info) {
+          info.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    });
+  })();
+</script> 
   </body>
 </html>
